@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f4c5c">
+<title>লেনদেন খাতা</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f2f5f6;--card:#fff;--ink:#16252b;--mut:#6b7b82;--line:#e1e7ea;--pri:#0f4c5c;--pri2:#16697a;--acc:#e09f3e;--in:#1b7f4b;--out:#b3261e;--soft:#e8f1f3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri","Noto Sans Bengali","Nirmala UI",system-ui,sans-serif;font-size:16px}
+button,input,select,textarea{font-family:inherit;font-size:16px}
+.hide{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:10px 14px calc(8px);display:flex;align-items:center;gap:10px}
+header .t{font-size:20px;font-weight:700;flex:1}
+header .who{font-size:12px;opacity:.85;display:block;font-weight:400}
+.ib{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:8px 11px;font-size:17px;cursor:pointer}
+#sync{font-size:12px;background:rgba(255,255,255,.14);padding:5px 9px;border-radius:20px;white-space:nowrap;cursor:pointer}
+.tabs{display:flex;background:var(--pri);padding:0 10px 10px;gap:8px;position:sticky;top:54px;z-index:4}
+.tabs button{flex:1;border:0;border-radius:12px;padding:11px 6px;font-size:17px;font-weight:600;background:rgba(255,255,255,.12);color:#d7e8ec;cursor:pointer}
+.tabs button.on{background:#fff;color:var(--pri)}
+main{padding:12px 12px 100px;max-width:720px;margin:0 auto}
+.datebar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.datebar button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 13px;font-size:16px;cursor:pointer}
+.datebar .d{flex:1;text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;position:relative}
+.datebar .d b{display:block;font-size:17px}.datebar .d small{color:var(--mut)}
+.datebar .d input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:16px;color:var(--pri)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sum div{background:var(--soft);border-radius:10px;padding:9px 10px}
+.sum small{display:block;color:var(--mut);font-size:13px}
+.sum b{font-size:19px}
+.sum .big{grid-column:1/-1;background:var(--pri);color:#fff}.sum .big small{color:#cfe3e8}.sum .big b{font-size:24px}
+.in{color:var(--in)}.out{color:var(--out)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.row .n{flex:1;min-width:0}.row .n b{display:block;font-weight:600;overflow-wrap:anywhere}.row .n small{color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.row .a{text-align:right;font-weight:700;white-space:nowrap}.row .a small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none;background:var(--soft)}
+.empty{color:var(--mut);text-align:center;padding:16px 6px;font-size:15px}
+.pend{font-size:11px;background:#fff3d6;color:#8a5a00;border-radius:6px;padding:1px 5px;margin-left:4px}
+.fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));background:var(--acc);color:#fff;border:0;border-radius:30px;padding:14px 22px;font-size:18px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;z-index:6}
+/* sheets */
+.sheet{position:fixed;inset:0;background:rgba(10,25,30,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet .box{background:#fff;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 12px;font-size:19px;color:var(--pri);display:flex;align-items:center;gap:8px}
+.sheet h2 span{flex:1}
+.x{background:var(--soft);border:0;border-radius:10px;padding:6px 12px;font-size:16px;cursor:pointer}
+label.l{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px}
+.inp{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:11px 12px;background:#fbfdfd}
+.inp:focus{outline:none;border-color:var(--pri2)}
+.amt{font-size:24px;font-weight:700}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-width:30%;border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:11px 6px;font-size:15px;font-weight:600;cursor:pointer}
+.seg button.on{border-color:var(--pri);background:var(--pri);color:#fff}
+.seg button.on.g{background:var(--in);border-color:var(--in)}.seg button.on.r{background:var(--out);border-color:var(--out)}
+.btn{width:100%;border:0;border-radius:12px;padding:14px;font-size:18px;font-weight:700;background:var(--pri);color:#fff;margin-top:16px;cursor:pointer}
+.btn.sec{background:var(--soft);color:var(--pri)}.btn.red{background:#fde8e6;color:var(--out)}
+.btn:disabled{opacity:.6}
+.msg{margin-top:10px;font-size:14px;color:var(--out);min-height:1em}
+.hint{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.5}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{background:var(--soft);color:var(--pri);padding:7px 6px;text-align:right;font-weight:600}
+.tbl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+.tbl th:first-child,.tbl td:first-child,.tbl td.w,.tbl th.w{text-align:left}
+.tbl td.w small{color:var(--mut)}
+.chip{display:inline-block;background:var(--soft);border-radius:20px;padding:3px 10px;font-size:13px;margin:2px}
+/* full screens */
+.screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#0f4c5c,#16697a)}
+.screen .box{background:#fff;border-radius:18px;padding:22px 18px;width:100%;max-width:420px}
+.screen h1{margin:0 0 4px;color:var(--pri);font-size:24px;text-align:center}
+.screen .sub{text-align:center;color:var(--mut);font-size:14px;margin-bottom:8px}
+.logo{display:block;margin:0 auto 8px;width:72px;height:72px;border-radius:18px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d2b30;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90%;text-align:center}
+.pw{position:relative}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:18px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+// ================= storage =================
+const K='lk_';
+const LS={get(k,d){try{const v=localStorage.getItem(K+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){localStorage.setItem(K+k,JSON.stringify(v))},del(k){localStorage.removeItem(K+k)}};
+let CONN=LS.get('conn','');
+let SES=LS.get('ses',null);           // {id,h,name,role,parts,scope}
+let DB=LS.get('db',null)||{rev:0,acc:{},tx:{},users:[],names:{}};
+let OB=LS.get('ob',[]);               // outbox [{q,k,d}]
+let UI=LS.get('ui',{part:'B'});
+let DAY=today();
+function saveDB(){LS.set('db',DB);LS.set('ob',OB);}
+
+// ================= helpers =================
+const $=s=>document.querySelector(s);
+const app=$('#app');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pad(n){return(n<10?'0':'')+n}
+function today(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function addDays(s,n){const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+const MON=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+const WD=['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
+function dTxt(s){if(!s)return '';const d=new Date(s+'T00:00:00');return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();}
+function dShort(s){if(!s)return '';const d=new Date(s+'T00:00:00');return d.getDate()+' '+MON[d.getMonth()].slice(0,3);}
+function fmt(n){n=Math.round((+n||0)*100)/100;const neg=n<0;n=Math.abs(n);let [i,f]=n.toFixed(2).split('.');if(i.length>3){const l=i.slice(-3);i=i.slice(0,-3).replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+l;}return (neg?'-':'')+i+(f!=='00'?'.'+f:'');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function toast(m,ms){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms||2500);}
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+const hashOf=(id,pw)=>sha(String(id).trim().toLowerCase()+'|'+pw+'|lenden-khata-v1');
+function genPass(){const a='23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(6));for(const x of r)s+=a[x%a.length];return s;}
+const isMaster=()=>SES&&SES.role==='master';
+const canPart=p=>SES&&String(SES.parts).includes(p);
+function connUrl(c){c=String(c||'').trim();const m=c.match(/macros\/s\/([A-Za-z0-9_-]{20,})/);if(m)return 'https://script.google.com/macros/s/'+m[1]+'/exec';if(/^[A-Za-z0-9_-]{30,}$/.test(c))return 'https://script.google.com/macros/s/'+c+'/exec';if(/^https?:\/\/(localhost|127\.0\.0\.1)/.test(c))return c;return '';}
+function connCode(){const m=CONN.match(/macros\/s\/([A-Za-z0-9_-]+)/);return m?m[1]:CONN;}
+
+// ================= server =================
+async function api(a,p,sess){
+  const body=Object.assign({a},p||{});const s=sess||SES;if(s){body.u=s.id;body.h=s.h;}
+  const r=await fetch(CONN,{method:'POST',body:JSON.stringify(body),redirect:'follow'});
+  const j=await r.json();return j;
+}
+let syncing=false,lastSync=LS.get('last',''),netErr=false;
+function queue(k,d){OB.push({q:uid(),k,d});saveDB();}
+function applyLocal(k,d){
+  if(k==='acc')DB.acc[d.id]=Object.assign({active:'1',by:SES.id,_p:1},d);
+  else if(k==='tx')DB.tx[d.id]=Object.assign({by:SES.id,deleted:'',_p:1},d);
+  else if(k==='etx'&&DB.tx[d.id])Object.assign(DB.tx[d.id],d,{_p:1});
+  else if(k==='dtx'&&DB.tx[d.id])DB.tx[d.id].deleted='1';
+  else if(k==='eacc'&&DB.acc[d.id])Object.assign(DB.acc[d.id],d,{_p:1});
+}
+function act(k,d){applyLocal(k,d);queue(k,d);render();sync();}
+async function sync(force){
+  if(!SES||!CONN||syncing)return;
+  if(!navigator.onLine){netErr=true;syncStat();return;}
+  syncing=true;syncStat();
+  try{
+    while(OB.length){
+      const batch=OB.slice(0,50);
+      const j=await api('push',{items:batch});
+      if(!j.ok){if(j.auth)return logout(j.err);throw new Error(j.err||'push');}
+      const done=new Set(j.done||[]);OB=OB.filter(x=>!done.has(x.q));saveDB();
+      if(j.errs&&j.errs.length)toast('কিছু এন্ট্রি সার্ভার নেয়নি: '+j.errs[0].err,4000);
+      if(!done.size)break;
+    }
+    const j=await api('pull',{since:force?0:DB.rev});
+    if(!j.ok){if(j.auth)return logout(j.err);throw new Error(j.err||'pull');}
+    if(j.full){DB.acc={};DB.tx={};}
+    for(const a of j.acc)DB.acc[a.id]=a;
+    for(const t of j.tx)DB.tx[t.id]=t;
+    if(j.users)DB.users=j.users;
+    DB.names={};(j.names||[]).forEach(([i,n])=>DB.names[i]=n);
+    DB.rev=j.rev;
+    const me=j.me;SES=Object.assign(SES,{name:me.name,role:me.role,parts:me.parts,scope:me.scope});LS.set('ses',SES);
+    if(!canPart(UI.part))UI.part=canPart('B')?'B':'P';
+    // re-apply pending local items over server copy
+    for(const o of OB)applyLocal(o.k,o.d);
+    saveDB();netErr=false;lastSync=new Date().toTimeString().slice(0,5);LS.set('last',lastSync);
+    render(true);
+  }catch(e){netErr=true;}
+  finally{syncing=false;syncStat();}
+}
+function syncStat(){const el=$('#sync');if(!el)return;
+  el.textContent=syncing?'⏳ হালনাগাদ…':OB.length?('⬆ '+OB.length+'টা পাঠানো বাকি'):netErr?'⚠ অফলাইন':('✓ '+(lastSync||''));}
+setInterval(()=>{if(document.visibilityState==='visible')sync();},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync();});
+addEventListener('online',()=>sync());
+
+// ================= data model =================
+function accs(part,all){return Object.values(DB.acc).filter(a=>a.part===part&&(all||a.active!=='0')).sort((a,b)=>a.name.localeCompare(b.name,'bn'));}
+function txs(part){return Object.values(DB.tx).filter(t=>t.part===part&&t.deleted!=='1');}
+function eff(t,id){const a=+t.amount||0;
+  if(t.part==='B'){if(t.type==='dep'&&t.acc===id)return a;if(t.type==='wd'&&t.acc===id)return -a;if(t.type==='tr'){if(t.acc===id)return -a;if(t.acc2===id)return a;}return 0;}
+  if(t.acc===id)return t.type==='give'?a:-a;return 0;}
+function openAmt(a,upto){return(!a.openDate||a.openDate<=upto)?(+a.opening||0):0;}
+function bal(a,upto,list){let b=openAmt(a,upto);for(const t of list)if(t.date<=upto)b+=eff(t,a.id);return Math.round(b*100)/100;}
+function accName(id){const a=DB.acc[id];return a?a.name:'(মুছে যাওয়া খাতা)';}
+function who(id){return DB.names[id]||id||'';}
+const TY={dep:['জমা','⬇','in'],wd:['উত্তোলন','⬆','out'],tr:['স্থানান্তর','⇄',''],give:['প্রদান (দিলাম)','➡','out'],take:['গ্রহণ (পেলাম)','⬅','in']};
+
+// ================= screens: connect / setup / login =================
+function hashConn(){const m=location.hash.match(/[#&]c=([A-Za-z0-9_-]+)/);return m?m[1]:'';}
+function boot(){
+  const hc=hashConn();
+  if(hc&&!CONN){const u=connUrl(hc);if(u){CONN=u;LS.set('conn',CONN);}}
+  if(!CONN)return scrConnect();
+  if(!SES)return scrLogin();
+  render();sync();
+}
+function shell(inner){app.innerHTML=`<div class="screen"><div class="box"><img class="logo" src="icon-192.png" alt=""><h1>লেনদেন খাতা</h1><div class="sub">ব্যাংকিং ও ব্যক্তিগত হিসাব</div>${inner}</div></div>`;}
+function scrConnect(){
+  shell(`<label class="l">সংযোগ কোড</label><input class="inp" id="cc" placeholder="মাস্টারের দেওয়া সংযোগ কোড বা লিংক" autocomplete="off">
+  <div class="hint">মাস্টার মোবাইল থেকে পাওয়া “সংযোগ কোড” এখানে বসান। প্রথমবার সেটআপের সময় Google Sheet-এর Web app লিংকটা দিন।</div>
+  <button class="btn" id="go">এগিয়ে যান</button><div class="msg" id="m"></div>`);
+  $('#go').onclick=async()=>{const u=connUrl($('#cc').value);const m=$('#m');if(!u){m.textContent='সংযোগ কোডটা ঠিক নেই';return;}
+    $('#go').disabled=true;m.textContent='যাচাই হচ্ছে…';
+    try{const old=CONN;CONN=u;const j=await api('info',{},null);if(!j.ok||j.app!=='lenden-khata')throw 0;LS.set('conn',CONN);j.hasMaster?scrLogin():scrSetup();}
+    catch(e){CONN='';m.textContent='সংযোগ হয়নি — কোড ও ইন্টারনেট দেখুন';$('#go').disabled=false;}};
+}
+function pwField(id,ph){return `<div class="pw"><input class="inp" id="${id}" type="password" placeholder="${ph||''}" autocomplete="off"><button type="button" data-eye="${id}">👁</button></div>`;}
+function eyes(){document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.eye);i.type=i.type==='password'?'text':'password';});}
+function scrSetup(){
+  shell(`<div class="hint" style="text-align:center;margin-bottom:6px">প্রথমবার: <b>মাস্টার আইডি</b> তৈরি করুন। এই মোবাইলই হবে মাস্টার।</div>
+  <label class="l">আপনার নাম</label><input class="inp" id="nm" autocomplete="off">
+  <label class="l">আইডি (ইংরেজি ছোট অক্ষর/সংখ্যা)</label><input class="inp" id="id" value="admin" autocomplete="off" autocapitalize="none">
+  <label class="l">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>${pwField('p1')}
+  <label class="l">আবার পাসওয়ার্ড</label>${pwField('p2')}
+  <button class="btn" id="go">মাস্টার তৈরি করুন</button><div class="msg" id="m"></div>
+  <div class="hint">পাসওয়ার্ডটা কাগজে লিখে নিরাপদে রাখুন। এটা কোথাও খোলা অবস্থায় জমা থাকে না, ভুলে গেলে উদ্ধার করা যাবে না।</div>`);eyes();
+  $('#go').onclick=async()=>{const m=$('#m'),nm=$('#nm').value.trim(),id=$('#id').value.trim().toLowerCase(),p1=$('#p1').value,p2=$('#p2').value;
+    if(!nm)return m.textContent='নাম দিন';if(!/^[a-z0-9._-]{2,30}$/.test(id))return m.textContent='আইডি: ইংরেজি ছোট অক্ষর বা সংখ্যা (২-৩০)';
+    if(p1.length<6)return m.textContent='পাসওয়ার্ড কমপক্ষে ৬ অক্ষর';if(p1!==p2)return m.textContent='দুই পাসওয়ার্ড মেলেনি';
+    $('#go').disabled=true;m.textContent='তৈরি হচ্ছে…';
+    try{const h=await hashOf(id,p1);const j=await api('setup',{id,name:nm,h},null);if(!j.ok)throw new Error(j.err);await doLogin(id,p1,m);}
+    catch(e){m.textContent=e.message||'হয়নি — ইন্টারনেট দেখুন';$('#go').disabled=false;}};
+}
+function scrLogin(msg){
+  shell(`<label class="l">আইডি</label><input class="inp" id="id" autocomplete="username" autocapitalize="none">
+  <label class="l">পাসওয়ার্ড</label>${pwField('pw')}
+  <button class="btn" id="go">প্রবেশ করুন</button><div class="msg" id="m">${esc(msg||'')}</div>
+  <button class="btn sec" id="cc" style="margin-top:22px;font-size:14px;padding:9px">সংযোগ কোড বদলান</button>`);eyes();
+  const go=async()=>{const m=$('#m');$('#go').disabled=true;m.textContent='যাচাই হচ্ছে…';try{await doLogin($('#id').value.trim().toLowerCase(),$('#pw').value,m);}catch(e){m.textContent=e.message||'হয়নি';}$('#go').disabled=false;};
+  $('#go').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go();};
+  $('#cc').onclick=()=>{CONN='';LS.del('conn');scrConnect();};
+}
+async function doLogin(id,pw,m){
+  const h=await hashOf(id,pw);const s={id,h};
+  let j;try{j=await api('pull',{since:0},s);}catch(e){throw new Error('সংযোগ হয়নি — ইন্টারনেট দেখুন');}
+  if(!j.ok)throw new Error(j.err||'হয়নি');
+  SES={id,h,name:j.me.name,role:j.me.role,parts:j.me.parts,scope:j.me.scope};LS.set('ses',SES);
+  DB={rev:0,acc:{},tx:{},users:[],names:{}};OB=[];saveDB();
+  UI.part=canPart('B')?'B':'P';LS.set('ui',UI);
+  await sync(true);render();
+}
+function logout(msg){SES=null;LS.del('ses');DB={rev:0,acc:{},tx:{},users:[],names:{}};const keep=OB.length;LS.set('db',DB);if(!keep)LS.del('ob');scrLogin(msg||'');}
+
+// ================= main screen =================
+let VIEW=null; // {acc:id}
+function render(fromSync){
+  if(!SES)return;
+  if(VIEW&&VIEW.acc&&DB.acc[VIEW.acc])return renderLedger(fromSync);
+  VIEW=null;
+  const part=UI.part,P=part==='B';
+  const list=txs(part),A=accs(part);
+  const prev=addDays(DAY,-1);
+  let open=0,close=0;for(const a of A){open+=bal(a,prev,list);close+=bal(a,DAY,list);}
+  const dayT=list.filter(t=>t.date===DAY).sort((a,b)=>String(a.created||a.id).localeCompare(String(b.created||b.id)));
+  const s=k=>dayT.filter(t=>t.type===k).reduce((x,t)=>x+(+t.amount||0),0);
+  const own=SES.scope==='own';
+  let sumHtml;
+  if(P)sumHtml=`<div class="sum"><div><small>ওপেনিং</small><b>${fmt(open)}</b></div><div><small>আজ জমা</small><b class="in">+${fmt(s('dep'))}</b></div>
+    <div><small>আজ উত্তোলন</small><b class="out">-${fmt(s('wd'))}</b></div><div><small>আজ স্থানান্তর</small><b>${fmt(s('tr'))}</b></div>
+    <div class="big"><small>ক্লোজিং — সব ব্যাংকে মোট ব্যালেন্স</small><b>${fmt(close)}</b></div></div>`;
+  else{let rec=0,pay=0;for(const a of A){const b=bal(a,DAY,list);if(b>0)rec+=b;else pay+=-b;}
+    sumHtml=`<div class="sum"><div><small>ওপেনিং (নিট)</small><b>${fmt(open)}</b></div><div><small>আজ দিলাম</small><b class="out">${fmt(s('give'))}</b></div>
+    <div><small>আজ পেলাম</small><b class="in">${fmt(s('take'))}</b></div><div><small>ক্লোজিং (নিট)</small><b>${fmt(close)}</b></div>
+    <div><small>মোট পাওনা (আমি পাব)</small><b class="in">${fmt(rec)}</b></div><div><small>মোট দেনা (আমাকে দিতে হবে)</small><b class="out">${fmt(pay)}</b></div></div>`;}
+  const accRows=A.length?A.map(a=>{const b=bal(a,DAY,list);const lab=P?'ব্যালেন্স':(b>0?'আমি পাব':b<0?'আমাকে দিতে হবে':'হিসাব সমান');
+      return `<div class="row" data-acc="${esc(a.id)}"><div class="ic">${P?'🏦':'👤'}</div><div class="n"><b>${esc(a.name)}${a._p?'<span class="pend">পাঠানো বাকি</span>':''}</b><small>${lab}</small></div><div class="a ${P?'':(b>0?'in':b<0?'out':'')}">${fmt(P?b:Math.abs(b))}</div></div>`;}).join('')
+    :`<div class="empty">${P?'এখনো কোনো ব্যাংক যোগ হয়নি।<br>নিচের “＋ এন্ট্রি” চেপে প্রথম ব্যাংক যোগ করুন।':'এখনো কোনো ব্যক্তি যোগ হয়নি।<br>নিচের “＋ এন্ট্রি” চেপে প্রথম ব্যক্তি যোগ করুন।'}</div>`;
+  const txRows=dayT.length?dayT.map(txRow).join(''):`<div class="empty">এই তারিখে কোনো লেনদেন নেই</div>`;
+  const d=new Date(DAY+'T00:00:00');
+  app.innerHTML=`<header><div class="t">💰 লেনদেন খাতা<span class="who">${esc(SES.name)}${isMaster()?' · মাস্টার':''}</span></div><span id="sync"></span><button class="ib" id="menu">⚙</button></header>
+  <div class="tabs">${canPart('B')?`<button data-part="B" class="${P?'on':''}">🏦 ব্যাংকিং</button>`:''}${canPart('P')?`<button data-part="P" class="${!P?'on':''}">👤 ব্যক্তিগত</button>`:''}</div>
+  <main>
+   <div class="datebar"><button id="dp">◀</button><div class="d"><b>${dTxt(DAY)}</b><small>${WD[d.getDay()]}${DAY===today()?' · আজ':''}</small><input type="date" id="dd" value="${DAY}"></div><button id="dn">▶</button>${DAY!==today()?'<button id="dt">আজ</button>':''}</div>
+   <div class="card">${sumHtml}${own?'<div class="hint">আপনি শুধু নিজের দেওয়া এন্ট্রি দেখছেন, তাই ব্যালেন্স আংশিক।</div>':''}</div>
+   <div class="card"><h3>${P?'ব্যাংক অনুযায়ী ব্যালেন্স':'ব্যক্তি অনুযায়ী হিসাব'} <small style="color:var(--mut);font-weight:400">(${dShort(DAY)} শেষে)</small></h3>${accRows}</div>
+   <div class="card"><h3>${dShort(DAY)}-এর লেনদেন</h3>${txRows}</div>
+  </main><button class="fab" id="add">＋ এন্ট্রি</button>`;
+  syncStat();
+  document.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>{UI.part=b.dataset.part;LS.set('ui',UI);render();});
+  $('#dp').onclick=()=>{DAY=addDays(DAY,-1);render();};$('#dn').onclick=()=>{DAY=addDays(DAY,1);render();};
+  if($('#dt'))$('#dt').onclick=()=>{DAY=today();render();};
+  $('#dd').onchange=e=>{if(e.target.value){DAY=e.target.value;render();}};
+  document.querySelectorAll('[data-acc]').forEach(r=>r.onclick=()=>{VIEW={acc:r.dataset.acc,m:DAY.slice(0,7)};render();});
+  document.querySelectorAll('[data-tx]').forEach(r=>r.onclick=()=>txSheet(DB.tx[r.dataset.tx]));
+  $('#add').onclick=()=>txSheet(null);$('#menu').onclick=menuSheet;$('#sync').onclick=()=>sync(true);
+}
+function txRow(t){const ty=TY[t.type]||['','',''];const tr=t.type==='tr';
+  const nm=tr?esc(accName(t.acc))+' → '+esc(accName(t.acc2)):esc(accName(t.acc));
+  return `<div class="row" data-tx="${esc(t.id)}"><div class="ic">${ty[1]}</div><div class="n"><b>${nm}${t._p?'<span class="pend">পাঠানো বাকি</span>':''}</b><small>${ty[0]}${t.note?' · '+esc(t.note):''} · ${esc(who(t.by))}</small></div><div class="a ${ty[2]}">${ty[2]==='out'?'-':ty[2]==='in'?'+':''}${fmt(t.amount)}</div></div>`;}
+
+// ---------- ledger of one account ----------
+function renderLedger(){
+  const a=DB.acc[VIEW.acc],P=a.part==='B',list=txs(a.part).filter(t=>t.acc===a.id||t.acc2===a.id);
+  // events = opening balance (as a line) + transactions, oldest first
+  const ev=list.map(t=>({d:t.date,k:String(t.created||t.id),t,e:eff(t,a.id)}));
+  if(+a.opening)ev.push({d:a.openDate||'0000-00-00',k:'',open:1,e:+a.opening});
+  ev.sort((x,y)=>x.d.localeCompare(y.d)||(y.open?1:0)-(x.open?1:0)||x.k.localeCompare(y.k));
+  const months=[...new Set(ev.filter(x=>x.d>'0000').map(x=>x.d.slice(0,7)).concat([today().slice(0,7)]))].sort().reverse();
+  const m=VIEW.m&&VIEW.m!=='all'&&!months.includes(VIEW.m)?'all':(VIEW.m||'all');
+  const from=m==='all'?'':m+'-01',to=m==='all'?'9999-12-31':m+'-31';
+  const startBal=Math.round(ev.filter(x=>x.d<from).reduce((s,x)=>s+x.e,0)*100)/100;
+  let b=startBal,rows='',ti=0,to2=0;
+  for(const x of ev){if(x.d<from||x.d>to)continue;b+=x.e;
+    if(x.open){rows+=`<tr><td>${x.d>'0000'?dShort(x.d):'শুরু'}</td><td class="w">শুরুর ব্যালেন্স</td><td></td><td></td><td>${fmt(b)}</td></tr>`;continue;}
+    const t=x.t,e=x.e;if(e>0)ti+=e;else to2+=-e;
+    const ty=TY[t.type]||[''];const other=t.type==='tr'?(t.acc===a.id?' → '+accName(t.acc2):' ← '+accName(t.acc)):'';
+    rows+=`<tr data-tx="${esc(t.id)}"><td>${dShort(t.date)}</td><td class="w">${ty[0]}${esc(other)}${t.note?'<br><small>'+esc(t.note)+'</small>':''}<br><small>${esc(who(t.by))}${t._p?' · পাঠানো বাকি':''}</small></td><td class="in">${e>0?fmt(e):''}</td><td class="out">${e<0?fmt(-e):''}</td><td>${fmt(b)}</td></tr>`;}  const now=bal(a,'9999-12-31',txs(a.part));
+  const lab=P?'বর্তমান ব্যালেন্স':(now>0?'আমি পাব':now<0?'আমাকে দিতে হবে':'হিসাব সমান');
+  app.innerHTML=`<header><button class="ib" id="back">←</button><div class="t">${esc(a.name)}<span class="who">${P?'ব্যাংক':'ব্যক্তি'}${a.active==='0'?' · লুকানো':''}</span></div><span id="sync"></span>${isMaster()?'<button class="ib" id="ed">✎</button>':''}</header>
+  <main><div class="card"><div class="sum"><div class="big"><small>${lab}</small><b>${fmt(P?now:Math.abs(now))}</b></div></div></div>
+  <div class="card"><div class="seg" style="margin-bottom:10px"><select class="inp" id="mm"><option value="all">সব সময়</option>${months.map(x=>`<option value="${x}" ${x===m?'selected':''}>${MON[+x.slice(5)-1]} ${x.slice(0,4)}</option>`).join('')}</select></div>
+  ${m!=='all'?`<div class="hint" style="margin:0 0 6px">মাসের শুরুর ব্যালেন্স: <b>${fmt(startBal)}</b></div>`:''}
+  <table class="tbl"><tr><th>তারিখ</th><th class="w">বিবরণ</th><th>${P?'জমা':'গ্রহণ'}</th><th>${P?'উত্তোলন':'প্রদান'}</th><th>ব্যালেন্স</th></tr>${rows||'<tr><td colspan="5" class="empty">কোনো লেনদেন নেই</td></tr>'}
+  <tr><th></th><th class="w">মোট</th><th>${fmt(ti)}</th><th>${fmt(to2)}</th><th>${fmt(b)}</th></tr></table>
+  ${P?'':'<div class="hint">ব্যালেন্স যোগ (+) মানে সে আমার কাছে দেনা — আমি পাব। বিয়োগ (−) মানে আমি তাকে দেব।</div>'}</div></main>
+  <button class="fab" id="add">＋ এন্ট্রি</button>`;
+  syncStat();$('#back').onclick=()=>{VIEW=null;render();};
+  $('#mm').onchange=e=>{VIEW.m=e.target.value;render();};
+  document.querySelectorAll('[data-tx]').forEach(r=>r.onclick=()=>txSheet(DB.tx[r.dataset.tx]));
+  $('#add').onclick=()=>txSheet(null,a.id);if($('#ed'))$('#ed').onclick=()=>accSheet(a);$('#sync').onclick=()=>sync(true);
+}
+
+// ================= sheets =================
+function sheet(html){const s=document.createElement('div');s.className='sheet';s.innerHTML=`<div class="box">${html}</div>`;document.body.appendChild(s);
+  s.addEventListener('click',e=>{if(e.target===s)s.remove();});s.querySelectorAll('.x').forEach(b=>b.onclick=()=>s.remove());return s;}
+function accOptions(part,sel){const A=accs(part);return `<option value="">— বাছাই করুন —</option>`+A.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.name)}</option>`).join('')+`<option value="__new">＋ নতুন ${part==='B'?'ব্যাংক':'ব্যক্তি'} যোগ করুন</option>`;}
+
+function txSheet(t,preAcc){
+  const edit=!!t,part=edit?t.part:(preAcc?DB.acc[preAcc].part:UI.part),P=part==='B';
+  if(edit&&!isMaster()){return viewTx(t);}
+  if(!canPart(part))return;
+  let type=edit?t.type:(P?'dep':'give');
+  const s=sheet(`<h2><span>${edit?'এন্ট্রি ঠিক করুন':(P?'🏦 ব্যাংকিং এন্ট্রি':'👤 ব্যক্তিগত এন্ট্রি')}</span><button class="x">✕</button></h2>
+   <div class="seg" id="ty">${P?`<button data-t="dep" class="g">⬇ জমা</button><button data-t="wd" class="r">⬆ উত্তোলন</button><button data-t="tr">⇄ স্থানান্তর</button>`:`<button data-t="give" class="r">➡ প্রদান (দিলাম)</button><button data-t="take" class="g">⬅ গ্রহণ (পেলাম)</button>`}</div>
+   <label class="l" id="la">${P?'ব্যাংক':'ব্যক্তি'}</label><select class="inp" id="ac">${accOptions(part,edit?t.acc:preAcc)}</select>
+   <div id="tow" class="hide"><label class="l">কোন ব্যাংকে</label><select class="inp" id="ac2">${accOptions('B',edit?t.acc2:'')}</select></div>
+   <label class="l">টাকার পরিমাণ</label><input class="inp amt" id="am" inputmode="decimal" placeholder="0" value="${edit?esc(t.amount):''}">
+   <label class="l">তারিখ</label><input class="inp" id="dt" type="date" value="${edit?t.date:DAY}">
+   <label class="l">মন্তব্য (চেক নং, মাধ্যম, কারণ — ইচ্ছা হলে)</label><input class="inp" id="nt" maxlength="200" value="${edit?esc(t.note):''}">
+   <button class="btn" id="sv">${edit?'পরিবর্তন সংরক্ষণ':'সংরক্ষণ করুন'}</button>${edit?'<button class="btn red" id="del">এন্ট্রি মুছুন</button>':''}
+   <div class="msg" id="m"></div>${edit?`<div class="hint">এন্ট্রি দিয়েছেন: ${esc(who(t.by))}${t.created?' · '+esc(t.created):''}${t.edited?'<br>শেষ পরিবর্তন: '+esc(t.edited):''}</div>`:''}`);
+  const setType=v=>{type=v;s.querySelectorAll('#ty button').forEach(b=>b.classList.toggle('on',b.dataset.t===v));
+    s.querySelector('#tow').classList.toggle('hide',v!=='tr');s.querySelector('#la').textContent=P?(v==='tr'?'কোন ব্যাংক থেকে':'ব্যাংক'):'ব্যক্তি';};
+  setType(type);s.querySelectorAll('#ty button').forEach(b=>b.onclick=()=>setType(b.dataset.t));
+  ['#ac','#ac2'].forEach(sel=>{const el=s.querySelector(sel);el.onchange=()=>{if(el.value==='__new'){el.value='';accSheet(null,sel==='#ac2'?'B':part,id=>{el.innerHTML=accOptions(sel==='#ac2'?'B':part,id);});}};});
+  s.querySelector('#sv').onclick=()=>{const m=s.querySelector('#m');const acc=s.querySelector('#ac').value,acc2=s.querySelector('#ac2').value;
+    const amt=Math.round(parseFloat(String(s.querySelector('#am').value).replace(/,/g,''))*100)/100,date=s.querySelector('#dt').value,note=s.querySelector('#nt').value.trim();
+    if(!acc)return m.textContent=(P?'ব্যাংক':'ব্যক্তি')+' বাছাই করুন';if(type==='tr'&&(!acc2||acc2===acc))return m.textContent='অন্য একটা ব্যাংক বাছাই করুন';
+    if(!(amt>0))return m.textContent='টাকার পরিমাণ দিন';if(!date)return m.textContent='তারিখ দিন';
+    if(edit)act('etx',{id:t.id,type,acc,acc2:type==='tr'?acc2:'',amount:amt,date,note});
+    else act('tx',{id:uid(),part,type,acc,acc2:type==='tr'?acc2:'',amount:amt,date,note,created:new Date().toISOString()});
+    s.remove();toast('সংরক্ষণ হয়েছে');};
+  if(edit)s.querySelector('#del').onclick=()=>{if(confirm('এই এন্ট্রি মুছে ফেলবেন?')){act('dtx',{id:t.id});s.remove();toast('মুছে ফেলা হয়েছে');}};
+  if(!edit)setTimeout(()=>s.querySelector(preAcc?'#am':'#ac').focus(),100);
+}
+function viewTx(t){const ty=TY[t.type]||[''];
+  sheet(`<h2><span>লেনদেনের বিবরণ</span><button class="x">✕</button></h2>
+  <div class="card"><b>${ty[0]}</b> · ${fmt(t.amount)} টাকা<br>${esc(accName(t.acc))}${t.type==='tr'?' → '+esc(accName(t.acc2)):''}<br>${dTxt(t.date)}${t.note?'<br>'+esc(t.note):''}<div class="hint">এন্ট্রি দিয়েছেন: ${esc(who(t.by))}${t.edited?'<br>শেষ পরিবর্তন: '+esc(t.edited):''}</div></div>
+  <div class="hint">ভুল হলে মাস্টারকে জানান — এন্ট্রি ঠিক করা বা মোছা শুধু মাস্টার পারবে।</div>`);}
+
+function accSheet(a,part,cb){
+  const edit=!!a;part=edit?a.part:part;const P=part==='B';
+  const op=edit?(+a.opening||0):0;
+  const s=sheet(`<h2><span>${edit?'খাতা ঠিক করুন':(P?'নতুন ব্যাংক':'নতুন ব্যক্তি')}</span><button class="x">✕</button></h2>
+   <label class="l">${P?'ব্যাংক / হিসাবের নাম (যেমন: IBBL-1304)':'ব্যক্তির নাম'}</label><input class="inp" id="nm" maxlength="60" value="${edit?esc(a.name):''}">
+   <label class="l">শুরুর ব্যালেন্স (না থাকলে খালি রাখুন)</label><input class="inp" id="op" inputmode="decimal" value="${op?Math.abs(op):''}">
+   ${P?'':`<div class="seg" id="sg" style="margin-top:8px"><button data-s="1" class="g">সে আমাকে দেবে (আমি পাব)</button><button data-s="-1" class="r">আমি তাকে দেব</button></div>`}
+   <label class="l">শুরুর ব্যালেন্সের তারিখ</label><input class="inp" id="od" type="date" value="${edit?(a.openDate||''):DAY}">
+   ${edit?`<label class="l">অবস্থা</label><div class="seg" id="st"><button data-v="1">চালু</button><button data-v="0">লুকানো</button></div>`:''}
+   <button class="btn" id="sv">সংরক্ষণ করুন</button><div class="msg" id="m"></div>`);
+  let sign=op<0?-1:1,stv=edit?a.active:'1';
+  const ss=()=>{s.querySelectorAll('#sg button').forEach(b=>b.classList.toggle('on',+b.dataset.s===sign));s.querySelectorAll('#st button').forEach(b=>b.classList.toggle('on',b.dataset.v===stv));};ss();
+  s.querySelectorAll('#sg button').forEach(b=>b.onclick=()=>{sign=+b.dataset.s;ss();});s.querySelectorAll('#st button').forEach(b=>b.onclick=()=>{stv=b.dataset.v;ss();});
+  s.querySelector('#sv').onclick=()=>{const m=s.querySelector('#m'),nm=s.querySelector('#nm').value.trim();
+    const o=parseFloat(String(s.querySelector('#op').value).replace(/,/g,''))||0,od=s.querySelector('#od').value;
+    if(!nm)return m.textContent='নাম দিন';
+    if(!edit&&accs(part,true).some(x=>x.name.toLowerCase()===nm.toLowerCase()))return m.textContent='এই নামে আগেই আছে';
+    const opening=Math.round((P?o:o*sign)*100)/100;
+    if(edit)act('eacc',{id:a.id,name:nm,opening,openDate:od,active:stv});
+    else{const id=uid();act('acc',{id,part,name:nm,opening,openDate:od});if(cb)cb(id);}
+    s.remove();toast('সংরক্ষণ হয়েছে');};
+  setTimeout(()=>s.querySelector('#nm').focus(),100);
+}
+
+// ================= menu =================
+function menuSheet(){
+  const m=isMaster();
+  const s=sheet(`<h2><span>⚙ মেনু</span><button class="x">✕</button></h2>
+   <div class="card"><b>${esc(SES.name)}</b> <span class="chip">${m?'মাস্টার':'ইউজার'}</span><br><small style="color:var(--mut)">আইডি: ${esc(SES.id)} · ${SES.parts==='BP'?'ব্যাংকিং + ব্যক্তিগত':SES.parts==='B'?'শুধু ব্যাংকিং':'শুধু ব্যক্তিগত'}${SES.scope==='own'?' · শুধু নিজের এন্ট্রি':''}</small>
+   <div class="hint">শেষ হালনাগাদ: ${esc(lastSync||'—')}${OB.length?' · পাঠানো বাকি '+OB.length+'টা':''}</div></div>
+   ${m?`<button class="btn sec" id="mu">👥 ইউজার (যারা এন্ট্রি দেবে)</button><button class="btn sec" id="ma">📒 ব্যাংক ও ব্যক্তির তালিকা</button><button class="btn sec" id="mc">🔗 সংযোগ কোড শেয়ার</button>`:''}
+   <button class="btn sec" id="mx">⬇ হিসাব Excel (CSV) নামান</button>
+   <button class="btn sec" id="ms">⟳ এখনই হালনাগাদ</button>
+   <button class="btn sec" id="mp">🔑 আমার পাসওয়ার্ড বদলান</button>
+   <button class="btn red" id="mo">লগআউট</button>`);
+  const c=id=>s.querySelector(id);
+  if(m){c('#mu').onclick=()=>{s.remove();usersSheet();};c('#ma').onclick=()=>{s.remove();accListSheet();};c('#mc').onclick=()=>{s.remove();shareConn();};}
+  c('#mx').onclick=()=>{exportCsv();};c('#ms').onclick=()=>{s.remove();sync(true);};
+  c('#mp').onclick=()=>{s.remove();passSheet();};
+  c('#mo').onclick=()=>{if(OB.length&&!confirm(OB.length+'টা এন্ট্রি এখনো পাঠানো হয়নি। লগআউট করলেও এগুলো এই ফোনে থাকবে, আবার লগইন করলে যাবে। লগআউট করবেন?'))return;s.remove();logout();};
+}
+function shareText(extra){const link=location.origin+location.pathname.replace(/index\.html$/,'')+'#c='+connCode();
+  return 'লেনদেন খাতা\nঅ্যাপ লিংক: '+link+'\nসংযোগ কোড: '+connCode()+(extra||'');}
+async function shareOrCopy(txt){try{if(navigator.share){await navigator.share({text:txt});return;}}catch(e){}
+  try{await navigator.clipboard.writeText(txt);toast('কপি হয়েছে — WhatsApp-এ পেস্ট করুন');}catch(e){prompt('কপি করে নিন',txt);}}
+function shareConn(){const s=sheet(`<h2><span>🔗 সংযোগ কোড</span><button class="x">✕</button></h2>
+  <div class="hint">নতুন ইউজার অ্যাপ (APK) খুলে প্রথমবার এই কোড বসাবে। কোডটা শুধু নিজের লোকদের দিন।</div>
+  <textarea class="inp" rows="5" readonly>${esc(shareText())}</textarea><button class="btn" id="sh">শেয়ার / কপি</button>`);
+  s.querySelector('#sh').onclick=()=>shareOrCopy(shareText());}
+function passSheet(){const s=sheet(`<h2><span>🔑 পাসওয়ার্ড বদলান</span><button class="x">✕</button></h2>
+  <label class="l">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>${pwField('p1')}<label class="l">আবার</label>${pwField('p2')}
+  <button class="btn" id="sv">বদলান</button><div class="msg" id="m"></div>`);eyes();
+  s.querySelector('#sv').onclick=async()=>{const m=s.querySelector('#m'),p1=s.querySelector('#p1').value,p2=s.querySelector('#p2').value;
+    if(p1.length<6)return m.textContent='কমপক্ষে ৬ অক্ষর';if(p1!==p2)return m.textContent='মেলেনি';
+    m.textContent='বদলানো হচ্ছে…';try{const h2=await hashOf(SES.id,p1);const j=await api('myPass',{h2});if(!j.ok)throw new Error(j.err);SES.h=h2;LS.set('ses',SES);s.remove();toast('পাসওয়ার্ড বদলানো হয়েছে');}
+    catch(e){m.textContent=e.message||'হয়নি — ইন্টারনেট দেখুন';}};}
+
+function usersSheet(){
+  const U=(DB.users||[]).slice().sort((a,b)=>(a.role===b.role?0:a.role==='master'?-1:1)||a.name.localeCompare(b.name));
+  const s=sheet(`<h2><span>👥 ইউজার</span><button class="x">✕</button></h2>
+   ${U.map(u=>`<div class="row" data-u="${esc(u.id)}"><div class="ic">${u.role==='master'?'⭐':'👤'}</div><div class="n"><b>${esc(u.name)}</b><small>আইডি: ${esc(u.id)} · ${u.parts==='BP'?'দুটোই':u.parts==='B'?'ব্যাংকিং':'ব্যক্তিগত'} · ${u.scope==='own'?'নিজের এন্ট্রি':'সব দেখবে'}${u.active==='0'?' · বন্ধ':''}</small></div><div class="a">✎</div></div>`).join('')||'<div class="empty">হালনাগাদ হলে তালিকা দেখাবে</div>'}
+   <button class="btn" id="nu">＋ নতুন ইউজার</button><div class="hint">ইউজার যোগ বা বদলাতে ইন্টারনেট লাগবে।</div>`);
+  s.querySelector('#nu').onclick=()=>{s.remove();userSheet(null);};
+  s.querySelectorAll('[data-u]').forEach(r=>r.onclick=()=>{s.remove();userSheet(U.find(x=>x.id===r.dataset.u));});
+}
+function userSheet(u){
+  const edit=!!u;let parts=edit?u.parts:'BP',scope=edit?u.scope:'all',active=edit?u.active:'1';const pw=genPass();
+  const s=sheet(`<h2><span>${edit?'ইউজার বদলান':'নতুন ইউজার'}</span><button class="x">✕</button></h2>
+   <label class="l">নাম</label><input class="inp" id="nm" value="${edit?esc(u.name):''}">
+   <label class="l">আইডি (ইংরেজি ছোট অক্ষর/সংখ্যা)</label><input class="inp" id="id" value="${edit?esc(u.id):''}" ${edit?'disabled':''} autocapitalize="none">
+   <label class="l">কোন অংশে কাজ করবে</label><div class="seg" id="pt"><button data-v="BP">দুটোই</button><button data-v="B">শুধু ব্যাংকিং</button><button data-v="P">শুধু ব্যক্তিগত</button></div>
+   <label class="l">কী দেখতে পারবে</label><div class="seg" id="sc"><button data-v="all">সব হিসাব</button><button data-v="own">শুধু নিজের এন্ট্রি</button></div>
+   ${edit&&u.role!=='master'?`<label class="l">অবস্থা</label><div class="seg" id="ac"><button data-v="1">চালু</button><button data-v="0">বন্ধ</button></div>`:''}
+   <label class="l">${edit?'নতুন পাসওয়ার্ড (বদলাতে চাইলে)':'পাসওয়ার্ড'}</label><input class="inp" id="pw" value="${edit?'':pw}" placeholder="${edit?'খালি রাখলে আগেরটাই থাকবে':''}">
+   <button class="btn" id="sv">${edit?'সংরক্ষণ':'ইউজার তৈরি করুন'}</button><div class="msg" id="m"></div>`);
+  const hl=()=>{s.querySelectorAll('#pt button').forEach(b=>b.classList.toggle('on',b.dataset.v===parts));s.querySelectorAll('#sc button').forEach(b=>b.classList.toggle('on',b.dataset.v===scope));s.querySelectorAll('#ac button').forEach(b=>b.classList.toggle('on',b.dataset.v===active));};hl();
+  s.querySelectorAll('#pt button').forEach(b=>b.onclick=()=>{parts=b.dataset.v;hl();});s.querySelectorAll('#sc button').forEach(b=>b.onclick=()=>{scope=b.dataset.v;hl();});s.querySelectorAll('#ac button').forEach(b=>b.onclick=()=>{active=b.dataset.v;hl();});
+  s.querySelector('#sv').onclick=async()=>{const m=s.querySelector('#m'),nm=s.querySelector('#nm').value.trim(),id=s.querySelector('#id').value.trim().toLowerCase(),p=s.querySelector('#pw').value.trim();
+    if(!nm)return m.textContent='নাম দিন';if(!/^[a-z0-9._-]{2,30}$/.test(id))return m.textContent='আইডি: ইংরেজি ছোট অক্ষর বা সংখ্যা';
+    if((!edit||p)&&p.length<6)return m.textContent='পাসওয়ার্ড কমপক্ষে ৬ অক্ষর';
+    m.textContent='সংরক্ষণ হচ্ছে…';
+    try{const h=p?await hashOf(id,p):'';const j=edit?await api('editUser',{id,name:nm,parts,scope,active,ph:h}):await api('addUser',{id,name:nm,parts,scope,ph:h});
+      if(!j.ok)throw new Error(j.err);await sync();s.remove();
+      if(p){const txt=shareText('\nআইডি: '+id+'\nপাসওয়ার্ড: '+p);const s2=sheet(`<h2><span>✓ ${edit?'পাসওয়ার্ড বদলানো হয়েছে':'ইউজার তৈরি হয়েছে'}</span><button class="x">✕</button></h2>
+        <div class="hint">নিচের লেখাটা শুধু ${esc(nm)}-কে পাঠান। পাসওয়ার্ড এখন একবারই দেখা যাচ্ছে।</div><textarea class="inp" rows="6" readonly>${esc(txt)}</textarea><button class="btn" id="sh">শেয়ার / কপি</button>`);
+        s2.querySelector('#sh').onclick=()=>shareOrCopy(txt);}else toast('সংরক্ষণ হয়েছে');}
+    catch(e){m.textContent=e.message||'হয়নি — ইন্টারনেট দেখুন';}};
+}
+function accListSheet(){
+  const row=a=>`<div class="row" data-a="${esc(a.id)}"><div class="ic">${a.part==='B'?'🏦':'👤'}</div><div class="n"><b>${esc(a.name)}</b><small>শুরু: ${fmt(a.opening)}${a.openDate?' ('+dShort(a.openDate)+')':''}${a.active==='0'?' · লুকানো':''}</small></div><div class="a">✎</div></div>`;
+  const s=sheet(`<h2><span>📒 ব্যাংক ও ব্যক্তি</span><button class="x">✕</button></h2>
+   <div class="card"><h3>🏦 ব্যাংক</h3>${accs('B',true).map(row).join('')||'<div class="empty">নেই</div>'}<button class="btn sec" id="nb">＋ নতুন ব্যাংক</button></div>
+   <div class="card"><h3>👤 ব্যক্তি</h3>${accs('P',true).map(row).join('')||'<div class="empty">নেই</div>'}<button class="btn sec" id="np">＋ নতুন ব্যক্তি</button></div>`);
+  s.querySelectorAll('[data-a]').forEach(r=>r.onclick=()=>{s.remove();accSheet(DB.acc[r.dataset.a]);});
+  s.querySelector('#nb').onclick=()=>{s.remove();accSheet(null,'B');};s.querySelector('#np').onclick=()=>{s.remove();accSheet(null,'P');};
+}
+function exportCsv(){
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const rows=[['অংশ','তারিখ','ধরন','খাতা','অন্য খাতা','টাকা','মন্তব্য','এন্ট্রি দিয়েছেন']];
+  Object.values(DB.tx).filter(t=>t.deleted!=='1').sort((a,b)=>a.part.localeCompare(b.part)||a.date.localeCompare(b.date)).forEach(t=>rows.push([t.part==='B'?'ব্যাংকিং':'ব্যক্তিগত',t.date,(TY[t.type]||[t.type])[0],accName(t.acc),t.acc2?accName(t.acc2):'',t.amount,t.note,who(t.by)]));
+  rows.push([]);rows.push(['খাতা','অংশ','বর্তমান ব্যালেন্স']);
+  for(const p of ['B','P'])if(canPart(p))for(const a of accs(p,true))rows.push([a.name,p==='B'?'ব্যাংকিং':'ব্যক্তিগত',bal(a,'9999-12-31',txs(p))]);
+  const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const name='Lenden-Khata-'+today()+'.csv';
+  const f=new File([blob],name,{type:'text/csv'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:name}).catch(()=>{});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);}
+}
+
+boot();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
