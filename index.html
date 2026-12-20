@@ -86,7 +86,7 @@ label.l{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px}
 // ================= storage =================
 const K='lk_';
 const LS={get(k,d){try{const v=localStorage.getItem(K+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){localStorage.setItem(K+k,JSON.stringify(v))},del(k){localStorage.removeItem(K+k)}};
-let CONN=LS.get('conn','');
+const DEF_CONN='https://script.google.com/macros/s/AKfycbxJRP7rrxrmJ5fUo8re0hXnPdJxxMRYL_o7n69yQ6uJGLS2jtgOqft6x01isQ853sv8fg/exec';let CONN=LS.get('conn','')||DEF_CONN;
 let SES=LS.get('ses',null);           // {id,h,name,role,parts,scope}
 let DB=LS.get('db',null)||{rev:0,acc:{},tx:{},users:[],names:{}};
 let OB=LS.get('ob',[]);               // outbox [{q,k,d}]
@@ -186,7 +186,7 @@ function boot(){
   const hc=hashConn();
   if(hc&&!CONN){const u=connUrl(hc);if(u){CONN=u;LS.set('conn',CONN);}}
   if(!CONN)return scrConnect();
-  if(!SES)return scrLogin();
+  if(!SES){scrLogin();api('info',{},null).then(j=>{if(j&&j.ok&&!j.hasMaster&&!SES)scrSetup();}).catch(()=>{});return;}
   render();sync();
 }
 function shell(inner){app.innerHTML=`<div class="screen"><div class="box"><img class="logo" src="icon-192.png" alt=""><h1>লেনদেন খাতা</h1><div class="sub">ব্যাংকিং ও ব্যক্তিগত হিসাব</div>${inner}</div></div>`;}
