@@ -19,10 +19,12 @@ header .t{font-size:20px;font-weight:700;flex:1}
 header .who{font-size:12px;opacity:.85;display:block;font-weight:400}
 .ib{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:8px 11px;font-size:17px;cursor:pointer}
 #sync{font-size:12px;background:rgba(255,255,255,.14);padding:5px 9px;border-radius:20px;white-space:nowrap;cursor:pointer}
-.tabs{display:flex;background:var(--pri);padding:0 10px 10px;gap:8px;position:sticky;top:54px;z-index:4}
-.tabs button{flex:1;border:0;border-radius:12px;padding:10px 3px;font-size:14.5px;white-space:nowrap;font-weight:600;background:rgba(255,255,255,.12);color:#d7e8ec;cursor:pointer}
-.tabs button.on{background:#fff;color:var(--pri)}
-main{padding:12px 12px 100px;max-width:720px;margin:0 auto}
+.tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:7;background:#fff;border-top:1px solid var(--line);box-shadow:0 -3px 12px rgba(0,0,0,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px}
+.tabs button{flex:1;border:0;border-radius:12px;padding:5px 2px 6px;font-size:12.5px;white-space:nowrap;font-weight:600;background:none;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.tabs button .i{font-size:22px;line-height:1.2}
+.tabs button.on{background:var(--soft);color:var(--pri)}
+.tabs~.fab{bottom:calc(80px + env(safe-area-inset-bottom))}
+main{padding:12px 12px 160px;max-width:720px;margin:0 auto}
 .datebar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .datebar button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 13px;font-size:16px;cursor:pointer}
 .datebar .d{flex:1;text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;position:relative}
@@ -75,8 +77,8 @@ label.l{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px}
 .screen h1{margin:0 0 4px;color:var(--pri);font-size:24px;text-align:center}
 .screen .sub{text-align:center;color:var(--mut);font-size:14px;margin-bottom:8px}
 .logo{display:block;margin:0 auto 8px;width:96px;height:96px;border-radius:20px}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d2b30;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90%;text-align:center}
-.dr{display:flex;gap:8px}.dr>div{flex:1}
+.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#1d2b30;color:#fff;padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90%;text-align:center}
+.dr{display:flex;gap:8px}.dr>div{flex:1;min-width:0}.dr .inp{min-width:0;padding:10px 8px}
 .tw{overflow-x:auto}.tbl td.z,.tbl th.z{color:var(--mut)}
 details summary{cursor:pointer;color:var(--pri);font-weight:600;padding:4px 0}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns .btn{flex:1;min-width:30%;margin-top:4px;font-size:15px;padding:11px 6px}
@@ -261,7 +263,7 @@ function render(fromSync){
   const part=UI.part;
   if(part==='R'&&fromSync&&$('#rpout')){$('#rpout').innerHTML=reportOut();bindReportOut();syncStat();return;}
   const head=`<header><div class="t">💰 লেনদেন খাতা<span class="who">${esc(SES.name)}${isMaster()?' · মাস্টার':''}</span></div><span id="sync"></span><button class="ib" id="menu">⚙</button></header>
-  <div class="tabs">${PARTS.filter(p=>canPart(p[0])).map(p=>`<button data-part="${p[0]}" class="${part===p[0]?'on':''}">${p[1]} ${p[0]==='B'?'ব্যাংক':p[2]}</button>`).join('')}<button data-part="R" class="${part==='R'?'on':''}">📊 রিপোর্ট</button></div>`;
+  <div class="tabs">${PARTS.filter(p=>canPart(p[0])).map(p=>`<button data-part="${p[0]}" class="${part===p[0]?'on':''}"><span class="i">${p[1]}</span>${p[0]==='B'?'ব্যাংক':p[2]}</button>`).join('')}<button data-part="R" class="${part==='R'?'on':''}"><span class="i">📊</span>রিপোর্ট</button></div>`;
   const bindHead=()=>{syncStat();document.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>{UI.part=b.dataset.part;LS.set('ui',UI);render();});
     $('#menu').onclick=menuSheet;$('#sync').onclick=()=>sync(true);};
   if(part==='R'){app.innerHTML=head+`<main>${reportCtl()}<div id="rpout">${reportOut()}</div></main>`;bindHead();bindReport();return;}
