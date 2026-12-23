@@ -83,6 +83,12 @@ label.l{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px}
 .tw{overflow-x:auto}.tbl td.z,.tbl th.z{color:var(--mut)}
 details summary{cursor:pointer;color:var(--pri);font-weight:600;padding:4px 0}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns .btn{flex:1;min-width:30%;margin-top:4px;font-size:15px;padding:11px 6px}
+.paper{background:#fff;border:1px solid #d5dbe3;border-radius:6px;padding:14px 10px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:12px}
+.phd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--pri);padding-bottom:8px;margin-bottom:8px}.phd b{display:block;font-size:20px;color:var(--pri)}.phd small{color:#555}.phd img{width:40px;height:40px}
+.pinf{width:100%;font-size:13px;border-collapse:collapse;margin-bottom:8px}.pinf td{padding:3px 2px;border-bottom:1px dashed #e2e6ec}.pinf td:first-child{color:#666;width:34%}
+.psum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.psum div{border:1px solid #e2e6ec;border-radius:6px;padding:6px 8px}.psum small{display:block;color:#666;font-size:12px}.psum b{font-size:16px}
+.pft{margin-top:10px;padding-top:6px;border-top:1px solid #ddd;font-size:11px;color:#888;text-align:center}
+@media print{.paper{border:0;box-shadow:none;padding:0}.tw{overflow:visible!important}}
 .ponly{display:none}
 @media print{header,.tabs,.fab,.noprint,.toast{display:none!important}body,html{background:#fff}main{padding:0;max-width:none}.card{border:1px solid #bbb;break-inside:avoid}.ponly{display:block}.sum div{border:1px solid #ddd}}
 .pw{position:relative}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:18px;cursor:pointer}
@@ -258,7 +264,7 @@ function logout(msg){SES=null;LS.del('ses');DB={rev:0,acc:{},tx:{},users:[],name
 let VIEW=null; // {acc:id}
 function render(fromSync){
   if(!SES)return;
-  if(VIEW&&VIEW.acc&&DB.acc[VIEW.acc])return renderLedger(fromSync);
+  if(VIEW&&VIEW.acc&&DB.acc[VIEW.acc])return VIEW.stmt?renderAccStmt():renderLedger(fromSync);
   VIEW=null;
   if(UI.part!=='R'&&!canPart(UI.part))UI.part=firstPart();
   const part=UI.part;
@@ -397,7 +403,7 @@ function reportOut(){
   <div class="btns noprint"><button class="btn" id="rsh">📤 শেয়ার</button><button class="btn sec" id="rpr2">🖨 PDF / প্রিন্ট</button><button class="btn sec" id="rcsv">⬇ Excel (CSV)</button></div>`;
 }
 function bindReportOut(){
-  document.querySelectorAll('#rpout [data-acc]').forEach(r=>r.onclick=()=>{VIEW={acc:r.dataset.acc,m:'all'};render();});
+  document.querySelectorAll('#rpout [data-acc]').forEach(r=>r.onclick=()=>{const q=rpState();VIEW={acc:r.dataset.acc,stmt:1,from:q.from,to:q.to};scrollTo(0,0);render();});
   document.querySelectorAll('#rpout [data-tx]').forEach(r=>r.onclick=()=>txSheet(DB.tx[r.dataset.tx]));
   if($('#rsh'))$('#rsh').onclick=()=>shareOrCopy(reportText());
   if($('#rpr2'))$('#rpr2').onclick=()=>{const d=$('#rpd');if(d)d.open=true;setTimeout(()=>window.print(),150);};
@@ -435,6 +441,51 @@ function saveCsv(rows,name){
 function txRow(t){const ty=TY[t.type]||['','',''];const tr=t.type==='tr';
   const nm=tr?esc(accName(t.acc))+' → '+esc(accName(t.acc2)):esc(accName(t.acc));
   return `<div class="row" data-tx="${esc(t.id)}"><div class="ic">${ty[1]}</div><div class="n"><b>${nm}${t._p?'<span class="pend">পাঠানো বাকি</span>':''}</b><small>${ty[0]}${t.note?' · '+esc(t.note):''} · ${esc(who(t.by))}</small></div><div class="a ${ty[2]}">${ty[2]==='out'?'-':ty[2]==='in'?'+':''}${fmt(t.amount)}</div></div>`;}
+
+
+// ---------- statement of one account (from report, printable) ----------
+function accStmtData(a,from,to){
+  const list=txs(a.part).filter(t=>t.acc===a.id||t.acc2===a.id);
+  const ev=list.map(t=>({d:t.date,k:String(t.created||t.id),t,e:eff(t,a.id)}));
+  if(+a.opening)ev.push({d:a.openDate||'0000-00-00',k:'',open:1,e:+a.opening});
+  ev.sort((x,y)=>x.d.localeCompare(y.d)||(y.open?1:0)-(x.open?1:0)||x.k.localeCompare(y.k));
+  let start=0;for(const x of ev)if(x.d<from)start+=x.e;start=Math.round(start*100)/100;
+  let b=start,ti=0,td=0;const rows=[];
+  for(const x of ev){if(x.d<from||x.d>to)continue;b+=x.e;const inc=x.e>0?x.e:0,dec=x.e<0?-x.e:0;ti+=inc;td+=dec;
+    if(x.open){rows.push({date:x.d,desc:'শুরুর ব্যালেন্স (নতুন খাতা)',sub:'',inc,dec,bal:Math.round(b*100)/100});continue;}
+    const t=x.t,ty=TY[t.type]||[''],other=t.type==='tr'?(t.acc===a.id?' → '+accName(t.acc2):' ← '+accName(t.acc)):'';
+    rows.push({t,date:t.date,desc:ty[0]+other,sub:[t.note||'',who(t.by)].filter(Boolean).join(' · '),inc,dec,bal:Math.round(b*100)/100});}
+  return {start,rows,ti,td,end:Math.round(b*100)/100};
+}
+function renderAccStmt(){
+  const a=DB.acc[VIEW.acc],from=VIEW.from,to=VIEW.to,D=accStmtData(a,from,to),SC=stmtCols(a.part);
+  const per=from===to?dTxt(from):dTxt(from)+' – '+dTxt(to),zz=v=>v?fmt(v):'';
+  const cls=k=>k==='inc'?(a.part==='B'?'in':'out'):(a.part==='B'?'out':'in');
+  const tot=k=>k==='inc'?D.ti:D.td;
+  const endLab=a.part==='B'?'শেষের ব্যালেন্স':a.part==='A'?'শেষে বকেয়া':(D.end>0?'শেষে আমি পাব':D.end<0?'শেষে আমাকে দিতে হবে':'শেষে হিসাব সমান');
+  app.innerHTML=`<header class="noprint"><button class="ib" id="back">←</button><div class="t">${esc(a.name)}<span class="who">হিসাব বিবরণী · ${per}</span></div></header>
+  <main><div class="paper">
+    <div class="phd"><div><b>লেনদেন খাতা</b><small>হিসাব বিবরণী (স্টেটমেন্ট)</small></div><img src="icon-192.png" alt=""></div>
+    <table class="pinf"><tr><td>হিসাবের নাম</td><td><b>${esc(a.name)}</b></td></tr><tr><td>ধরন</td><td>${PN[a.part]} · ${ACCN[a.part]}</td></tr>
+      <tr><td>সময়</td><td>${per}</td></tr><tr><td>তৈরি</td><td>${dTxt(today())} · ${esc(SES.name)}</td></tr></table>
+    <div class="psum"><div><small>শুরুর ব্যালেন্স</small><b>${fmt(D.start)}</b></div>${SC.map(c=>`<div><small>মোট ${c[1]}</small><b class="${cls(c[0])}">${fmt(tot(c[0]))}</b></div>`).join('')}<div><small>${endLab}</small><b>${fmt(a.part==='P'?Math.abs(D.end):D.end)}</b></div></div>
+    <div class="tw"><table class="tbl stmt"><tr><th>তারিখ</th><th class="w">বিবরণ</th>${SC.map(c=>`<th>${c[1]}</th>`).join('')}<th>ব্যালেন্স</th></tr>
+      <tr class="bf"><td>${dShort(from)}</td><td class="w"><b>শুরুর ব্যালেন্স (B/F)</b></td><td></td><td></td><td><b>${fmt(D.start)}</b></td></tr>
+      ${D.rows.map(x=>`<tr${x.t?` data-tx="${esc(x.t.id)}"`:''}><td>${dShort(x.date)}</td><td class="w">${esc(x.desc)}${x.sub?'<br><small>'+esc(x.sub)+'</small>':''}</td>${SC.map(c=>`<td class="${cls(c[0])}">${zz(x[c[0]])}</td>`).join('')}<td>${fmt(x.bal)}</td></tr>`).join('')}
+      <tr class="cf"><th class="w" colspan="2">মোট · শেষের ব্যালেন্স</th>${SC.map(c=>`<th>${fmt(tot(c[0]))}</th>`).join('')}<th>${fmt(D.end)}</th></tr></table></div>
+    ${D.rows.length?'':'<div class="empty">এই সময়ে এই হিসাবে কোনো লেনদেন নেই</div>'}
+    ${a.part==='P'?'<div class="hint">ব্যালেন্স যোগ (+) মানে আমি পাব, বিয়োগ (−) মানে আমি দেব।</div>':''}
+    <div class="pft">মোট লেনদেন: ${D.rows.filter(x=>x.t).length}টি · লেনদেন খাতা অ্যাপ থেকে তৈরি</div>
+  </div>
+  <div class="btns noprint"><button class="btn" id="spr">🖨 PDF / প্রিন্ট</button><button class="btn sec" id="ssh">📤 শেয়ার</button><button class="btn sec" id="scv">⬇ Excel (CSV)</button></div></main>`;
+  $('#back').onclick=()=>{VIEW=null;render();};
+  document.querySelectorAll('.paper [data-tx]').forEach(r=>r.onclick=()=>txSheet(DB.tx[r.dataset.tx]));
+  $('#spr').onclick=()=>{const o=document.title;document.title='Statement-'+a.name+'-'+from+'_'+to;window.print();setTimeout(()=>document.title=o,1500);};
+  $('#ssh').onclick=()=>shareOrCopy(['লেনদেন খাতা — হিসাব বিবরণী',a.name+' ('+PN[a.part]+')',per,'','শুরুর ব্যালেন্স: '+fmt(D.start)].concat(D.rows.map(x=>dShort(x.date)+' · '+x.desc+' · '+(x.inc?SC.find(c=>c[0]==='inc')[1]+' '+fmt(x.inc):SC.find(c=>c[0]==='dec')[1]+' '+fmt(x.dec))+' · ব্যালেন্স '+fmt(x.bal)),['',SC[0][1]+' মোট: '+fmt(tot(SC[0][0])),SC[1][1]+' মোট: '+fmt(tot(SC[1][0])),endLab+': '+fmt(D.end)]).join('\n'));
+  $('#scv').onclick=()=>{const rows=[['লেনদেন খাতা — হিসাব বিবরণী'],['হিসাবের নাম',a.name],['ধরন',PN[a.part]],['সময়',from+' থেকে '+to],[],['তারিখ','বিবরণ','মন্তব্য / এন্ট্রি',SC[0][1],SC[1][1],'ব্যালেন্স'],[from,'শুরুর ব্যালেন্স (B/F)','','','',D.start]];
+    D.rows.forEach(x=>rows.push([x.date,x.desc,x.sub,x[SC[0][0]]||'',x[SC[1][0]]||'',x.bal]));rows.push(['','মোট · শেষের ব্যালেন্স','',tot(SC[0][0]),tot(SC[1][0]),D.end]);
+    saveCsv(rows,'Statement-'+a.name+'-'+from+'_'+to+'.csv');};
+}
 
 // ---------- ledger of one account ----------
 function renderLedger(){
