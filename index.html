@@ -89,6 +89,10 @@ details summary{cursor:pointer;color:var(--pri);font-weight:600;padding:4px 0}
 .psum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.psum div{border:1px solid #e2e6ec;border-radius:6px;padding:6px 8px}.psum small{display:block;color:#666;font-size:12px}.psum b{font-size:16px}
 .pft{margin-top:10px;padding-top:6px;border-top:1px solid #ddd;font-size:11px;color:#888;text-align:center}
 @media print{.paper{border:0;box-shadow:none;padding:0}.tw{overflow:visible!important}}
+.pdfv{position:fixed;inset:0;z-index:50;background:#525659;display:flex;flex-direction:column}
+.pvb{display:flex;align-items:center;gap:10px;background:var(--pri);color:#fff;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}.pvb .t{font-weight:700;font-size:18px}.pvb .who{display:block;font-weight:400;font-size:12px;opacity:.85}
+.pvs{flex:1;overflow:auto;padding:12px}.pvs img{display:block;width:100%;max-width:800px;margin:0 auto 12px;box-shadow:0 2px 10px rgba(0,0,0,.4);background:#fff}
+.pvf{display:flex;gap:8px;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:#fff}.pvf .btn{flex:1}
 .ponly{display:none}
 @media print{header,.tabs,.fab,.noprint,.toast{display:none!important}body,html{background:#fff}main{padding:0;max-width:none}.card{border:1px solid #bbb;break-inside:avoid}.ponly{display:block}.sum div{border:1px solid #ddd}}
 .pw{position:relative}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:18px;cursor:pointer}
@@ -443,6 +447,86 @@ function txRow(t){const ty=TY[t.type]||['','',''];const tr=t.type==='tr';
   return `<div class="row" data-tx="${esc(t.id)}"><div class="ic">${ty[1]}</div><div class="n"><b>${nm}${t._p?'<span class="pend">পাঠানো বাকি</span>':''}</b><small>${ty[0]}${t.note?' · '+esc(t.note):''} · ${esc(who(t.by))}</small></div><div class="a ${ty[2]}">${ty[2]==='out'?'-':ty[2]==='in'?'+':''}${fmt(t.amount)}</div></div>`;}
 
 
+
+// ---------- real PDF of one account statement (canvas -> JPEG pages -> PDF) ----------
+function pdfPeriod(a,m){const list=txs(a.part).filter(t=>t.acc===a.id||t.acc2===a.id);
+  if(m&&m!=='all')return [m+'-01',m+'-31'>today()&&m===today().slice(0,7)?today():m+'-'+String(new Date(+m.slice(0,4),+m.slice(5),0).getDate())];
+  let mn=today();for(const t of list)if(t.date<mn)mn=t.date;if(a.openDate&&a.openDate>'0000'&&a.openDate<mn)mn=a.openDate;return [mn,today()];}
+async function stmtPdf(a,from,to){
+  toast('PDF তৈরি হচ্ছে…',1500);
+  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;}catch(e){}
+  const icon=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='icon-192.png';});
+  const D=accStmtData(a,from,to),SC=stmtCols(a.part),FF=getComputedStyle(document.body).fontFamily;
+  const W=1240,H=1754,M=80,pages=[];let g,y;
+  const font=(sz,b)=>{g.font=(b?'700 ':'400 ')+sz+'px '+FF;};
+  const T=(t,x,yy,sz,b,col,al)=>{font(sz,b);g.fillStyle=col||'#1b2430';g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(String(t),x,yy);};
+  const wrap=(t,mw,sz,b)=>{font(sz,b);const out=[];for(const para of String(t).split('\n')){let line='';for(const w of para.split(' ')){const tt=line?line+' '+w:w;if(g.measureText(tt).width>mw&&line){out.push(line);line=w;}else line=tt;}out.push(line);}return out;};
+  const per=from===to?dTxt(from):dTxt(from)+' – '+dTxt(to);
+  const cls=k=>k==='inc'?(a.part==='B'?'#1a7f37':'#c0392b'):(a.part==='B'?'#c0392b':'#1a7f37');
+  const tot=k=>k==='inc'?D.ti:D.td;
+  const endLab=a.part==='B'?'শেষের ব্যালেন্স':a.part==='A'?'শেষে বকেয়া':(D.end>0?'শেষে আমি পাব':D.end<0?'শেষে আমাকে দিতে হবে':'শেষে হিসাব সমান');
+  // table columns: date | desc | c1 | c2 | balance
+  const cw=[150,0,190,190,200];cw[1]=W-2*M-cw[0]-cw[2]-cw[3]-cw[4];const cx=[M];for(let i=0;i<4;i++)cx.push(cx[i]+cw[i]);
+  const PAD=12,BLUE='#0E498F';
+  const newPage=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);pages.push(c);y=M;};
+  const thead=()=>{g.fillStyle='#e8f0fa';g.fillRect(M,y,W-2*M,56);const hd=['তারিখ','বিবরণ',SC[0][1],SC[1][1],'ব্যালেন্স'];
+    hd.forEach((h,i)=>T(h,i<2?cx[i]+PAD:cx[i]+cw[i]-PAD,y+37,24,1,BLUE,i<2?'left':'right'));y+=56;};
+  newPage();
+  if(icon)g.drawImage(icon,W-M-90,y-10,90,90);
+  T('লেনদেন খাতা',M,y+44,46,1,BLUE);T('হিসাব বিবরণী (স্টেটমেন্ট)',M,y+86,26,0,'#555');y+=110;
+  g.fillStyle=BLUE;g.fillRect(M,y,W-2*M,5);y+=40;
+  const info=[['হিসাবের নাম',a.name],['ধরন',PN[a.part]+' · '+ACCN[a.part]],['সময়',per],['তৈরি',dTxt(today())+' · '+SES.name]];
+  for(const [k,v] of info){T(k,M,y,24,0,'#666');T(v,M+260,y,26,k==='হিসাবের নাম','#1b2430');g.fillStyle='#e2e6ec';g.fillRect(M,y+14,W-2*M,1);y+=46;}
+  y+=14;
+  const box=[['শুরুর ব্যালেন্স',D.start,'#1b2430'],['মোট '+SC[0][1],tot(SC[0][0]),cls(SC[0][0])],['মোট '+SC[1][1],tot(SC[1][0]),cls(SC[1][0])],[endLab,a.part==='P'?Math.abs(D.end):D.end,'#1b2430']];
+  const bw=(W-2*M-3*16)/4;box.forEach((b,i)=>{const x=M+i*(bw+16);g.strokeStyle='#cfd6df';g.lineWidth=2;g.strokeRect(x,y,bw,96);T(b[0],x+14,y+34,21,0,'#666');T(fmt(b[1]),x+14,y+76,32,1,b[2]);});
+  y+=126;thead();
+  const row=(cells,opt)=>{opt=opt||{};const dl=wrap(cells[1],cw[1]-2*PAD,24,opt.bold),sl=cells.sub?wrap(cells.sub,cw[1]-2*PAD,19,0):[];
+    const h=Math.max(58,PAD*2+dl.length*32+sl.length*26+4);
+    if(y+h>H-M-50){newPage();thead();}
+    if(opt.bg){g.fillStyle=opt.bg;g.fillRect(M,y,W-2*M,h);}
+    T(cells[0],cx[0]+PAD,y+PAD+26,22,0,'#555');
+    let yy=y+PAD+26;for(const l of dl){T(l,cx[1]+PAD,yy,24,opt.bold);yy+=32;}for(const l of sl){T(l,cx[1]+PAD,yy-4,19,0,'#888');yy+=26;}
+    for(let i=2;i<5;i++)if(cells[i]!=='')T(cells[i],cx[i]+cw[i]-PAD,y+PAD+26,24,opt.bold||i===4,i===4?'#1b2430':cells['c'+i],'right');
+    y+=h;g.fillStyle=opt.line||'#e2e6ec';g.fillRect(M,y-(opt.line?3:1),W-2*M,opt.line?3:1);};
+  row([dShort(from),'শুরুর ব্যালেন্স (B/F)','','',fmt(D.start)],{bold:1,bg:'#f4f8fd'});
+  for(const x of D.rows){const r=[dShort(x.date),x.desc,x[SC[0][0]]?fmt(x[SC[0][0]]):'',x[SC[1][0]]?fmt(x[SC[1][0]]):'',fmt(x.bal)];r.sub=x.sub;r.c2=cls(SC[0][0]);r.c3=cls(SC[1][0]);row(r);}
+  if(!D.rows.length)row(['','এই সময়ে এই হিসাবে কোনো লেনদেন নেই','','','']);
+  if(y+70>H-M-50)newPage();g.fillStyle=BLUE;g.fillRect(M,y,W-2*M,3);
+  row(['','মোট · শেষের ব্যালেন্স',fmt(tot(SC[0][0])),fmt(tot(SC[1][0])),fmt(D.end)],{bold:1,bg:'#e8f0fa',line:BLUE});
+  if(a.part==='P'){y+=36;T('ব্যালেন্স যোগ (+) মানে আমি পাব, বিয়োগ (−) মানে আমি দেব।',M,y,21,0,'#666');}
+  pages.forEach((c,i)=>{g=c.getContext('2d');g.fillStyle='#ddd';g.fillRect(M,H-M-10,W-2*M,1);
+    T('মোট লেনদেন: '+D.rows.filter(x=>x.t).length+'টি · লেনদেন খাতা অ্যাপ থেকে তৈরি',M,H-M+22,19,0,'#888');T('পৃষ্ঠা '+(i+1)+' / '+pages.length,W-M,H-M+22,19,0,'#888','right');});
+  // build PDF
+  const jpg=pages.map(c=>{const b=atob(c.toDataURL('image/jpeg',0.9).split(',')[1]);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;});
+  const parts=[],off=[];let len=0;const put=x=>{const u=typeof x==='string'?new TextEncoder().encode(x):x;parts.push(u);len+=u.length;};
+  const n=jpg.length,obj=(id,body)=>{off[id]=len;put(id+' 0 obj\n');body();put('\nendobj\n');};
+  put('%PDF-1.4\n%\xE2\xE3\n');
+  obj(1,()=>put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>put('<< /Type /Pages /Count '+n+' /Kids ['+jpg.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>'));
+  jpg.forEach((u,i)=>{const p=3+i*3;
+    obj(p,()=>put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 '+(p+1)+' 0 R >> >> /Contents '+(p+2)+' 0 R >>'));
+    obj(p+1,()=>{put('<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+u.length+' >>\nstream\n');put(u);put('\nendstream');});
+    const cs='q 595 0 0 842 0 0 cm /Im0 Do Q';obj(p+2,()=>put('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream'));});
+  const xref=len,tot2=3+n*3;let xr='xref\n0 '+tot2+'\n0000000000 65535 f \n';for(let i=1;i<tot2;i++)xr+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+  put(xr+'trailer\n<< /Size '+tot2+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
+  const blob=new Blob(parts,{type:'application/pdf'}),name=('Statement-'+a.name+'-'+from+'_'+to).replace(/[\\/:*?"<>|]/g,'_')+'.pdf';
+  pdfView(pages.map(c=>c.toDataURL('image/jpeg',0.85)),blob,name,a.name);
+}
+function pdfView(imgs,blob,name,title){
+  const v=document.createElement('div');v.className='pdfv';
+  v.innerHTML=`<div class="pvb"><button class="ib" id="pvx">←</button><div class="t">${esc(title)}<span class="who">PDF স্টেটমেন্ট · ${imgs.length} পৃষ্ঠা</span></div></div>
+    <div class="pvs">${imgs.map(s=>`<img src="${s}" alt="">`).join('')}</div>
+    <div class="pvf"><button class="btn" id="pvd">⬇ PDF সেভ</button><button class="btn sec" id="pvs">📤 শেয়ার</button></div>`;
+  document.body.appendChild(v);history.pushState({pdfv:1},'');
+  const close=()=>{v.remove();removeEventListener('popstate',pop);};const pop=()=>close();addEventListener('popstate',pop);
+  v.querySelector('#pvx').onclick=()=>history.back();
+  const file=new File([blob],name,{type:'application/pdf'});
+  const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);toast('PDF ডাউনলোড ফোল্ডারে সেভ হচ্ছে');};
+  v.querySelector('#pvd').onclick=dl;
+  v.querySelector('#pvs').onclick=()=>{if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:name}).catch(()=>{});else dl();};
+}
+
 // ---------- statement of one account (from report, printable) ----------
 function accStmtData(a,from,to){
   const list=txs(a.part).filter(t=>t.acc===a.id||t.acc2===a.id);
@@ -477,10 +561,10 @@ function renderAccStmt(){
     ${a.part==='P'?'<div class="hint">ব্যালেন্স যোগ (+) মানে আমি পাব, বিয়োগ (−) মানে আমি দেব।</div>':''}
     <div class="pft">মোট লেনদেন: ${D.rows.filter(x=>x.t).length}টি · লেনদেন খাতা অ্যাপ থেকে তৈরি</div>
   </div>
-  <div class="btns noprint"><button class="btn" id="spr">🖨 PDF / প্রিন্ট</button><button class="btn sec" id="ssh">📤 শেয়ার</button><button class="btn sec" id="scv">⬇ Excel (CSV)</button></div></main>`;
+  <div class="btns noprint"><button class="btn" id="spr">📄 PDF দেখুন</button><button class="btn sec" id="ssh">📤 শেয়ার</button><button class="btn sec" id="scv">⬇ Excel (CSV)</button></div></main>`;
   $('#back').onclick=()=>{VIEW=null;render();};
   document.querySelectorAll('.paper [data-tx]').forEach(r=>r.onclick=()=>txSheet(DB.tx[r.dataset.tx]));
-  $('#spr').onclick=()=>{const o=document.title;document.title='Statement-'+a.name+'-'+from+'_'+to;window.print();setTimeout(()=>document.title=o,1500);};
+  $('#spr').onclick=()=>stmtPdf(a,from,to);
   $('#ssh').onclick=()=>shareOrCopy(['লেনদেন খাতা — হিসাব বিবরণী',a.name+' ('+PN[a.part]+')',per,'','শুরুর ব্যালেন্স: '+fmt(D.start)].concat(D.rows.map(x=>dShort(x.date)+' · '+x.desc+' · '+(x.inc?SC.find(c=>c[0]==='inc')[1]+' '+fmt(x.inc):SC.find(c=>c[0]==='dec')[1]+' '+fmt(x.dec))+' · ব্যালেন্স '+fmt(x.bal)),['',SC[0][1]+' মোট: '+fmt(tot(SC[0][0])),SC[1][1]+' মোট: '+fmt(tot(SC[1][0])),endLab+': '+fmt(D.end)]).join('\n'));
   $('#scv').onclick=()=>{const rows=[['লেনদেন খাতা — হিসাব বিবরণী'],['হিসাবের নাম',a.name],['ধরন',PN[a.part]],['সময়',from+' থেকে '+to],[],['তারিখ','বিবরণ','মন্তব্য / এন্ট্রি',SC[0][1],SC[1][1],'ব্যালেন্স'],[from,'শুরুর ব্যালেন্স (B/F)','','','',D.start]];
     D.rows.forEach(x=>rows.push([x.date,x.desc,x.sub,x[SC[0][0]]||'',x[SC[1][0]]||'',x.bal]));rows.push(['','মোট · শেষের ব্যালেন্স','',tot(SC[0][0]),tot(SC[1][0]),D.end]);
@@ -506,16 +590,18 @@ function renderLedger(){
     rows+=`<tr data-tx="${esc(t.id)}"><td>${dShort(t.date)}</td><td class="w">${ty[0]}${esc(other)}${t.note?'<br><small>'+esc(t.note)+'</small>':''}<br><small>${esc(who(t.by))}${t._p?' · পাঠানো বাকি':''}</small></td><td class="in">${e>0?fmt(e):''}</td><td class="out">${e<0?fmt(-e):''}</td><td>${fmt(b)}</td></tr>`;}  const now=bal(a,'9999-12-31',txs(a.part));
   const AA=a.part==='A';
   const lab=P?'বর্তমান ব্যালেন্স':AA?(now>0?'বকেয়া অ্যাডভান্স':now<0?'বেশি ফেরত দিয়েছে':'সমন্বয় শেষ'):(now>0?'আমি পাব':now<0?'আমাকে দিতে হবে':'হিসাব সমান');
-  app.innerHTML=`<header><button class="ib" id="back">←</button><div class="t">${esc(a.name)}<span class="who">${PN[a.part]} · ${ACCN[a.part]}${a.active==='0'?' · লুকানো':''}</span></div><span id="sync"></span>${isMaster()?'<button class="ib" id="ed">✎</button>':''}</header>
+  app.innerHTML=`<header><button class="ib" id="back">←</button><div class="t">${esc(a.name)}<span class="who">${PN[a.part]} · ${ACCN[a.part]}${a.active==='0'?' · লুকানো':''}</span></div><span id="sync"></span><button class="ib" id="lpdf" title="PDF">📄</button>${isMaster()?'<button class="ib" id="ed">✎</button>':''}</header>
   <main><div class="card"><div class="sum"><div class="big"><small>${lab}</small><b>${fmt(a.part==='P'?Math.abs(now):now)}</b></div></div></div>
   <div class="card"><div class="seg" style="margin-bottom:10px"><select class="inp" id="mm"><option value="all">সব সময়</option>${months.map(x=>`<option value="${x}" ${x===m?'selected':''}>${MON[+x.slice(5)-1]} ${x.slice(0,4)}</option>`).join('')}</select></div>
   ${m!=='all'?`<div class="hint" style="margin:0 0 6px">মাসের শুরুর ব্যালেন্স: <b>${fmt(startBal)}</b></div>`:''}
   <table class="tbl"><tr><th>তারিখ</th><th class="w">বিবরণ</th><th>${COL[a.part][0]}</th><th>${COL[a.part][1]}</th><th>ব্যালেন্স</th></tr>${rows||'<tr><td colspan="5" class="empty">কোনো লেনদেন নেই</td></tr>'}
   <tr><th></th><th class="w">মোট</th><th>${fmt(ti)}</th><th>${fmt(to2)}</th><th>${fmt(b)}</th></tr></table>
+  <button class="btn" id="lpdf2" style="margin-top:12px;width:100%">📄 PDF স্টেটমেন্ট দেখুন${m==='all'?'':' ('+MON[+m.slice(5)-1]+')'}</button>
   ${a.part==='P'?'<div class="hint">ব্যালেন্স যোগ (+) মানে সে আমার কাছে দেনা — আমি পাব। বিয়োগ (−) মানে আমি তাকে দেব।</div>':AA?'<div class="hint">ব্যালেন্স = তার কাছে এখনো যত অ্যাডভান্স বকেয়া আছে।</div>':''}</div></main>
   <button class="fab" id="add">＋ এন্ট্রি</button>`;
   syncStat();$('#back').onclick=()=>{VIEW=null;render();};
   $('#mm').onchange=e=>{VIEW.m=e.target.value;render();};
+  {const go=()=>{const p=pdfPeriod(a,m);stmtPdf(a,p[0],p[1]);};$('#lpdf').onclick=go;$('#lpdf2').onclick=go;}
   document.querySelectorAll('[data-tx]').forEach(r=>r.onclick=()=>txSheet(DB.tx[r.dataset.tx]));
   $('#add').onclick=()=>txSheet(null,a.id);if($('#ed'))$('#ed').onclick=()=>accSheet(a);$('#sync').onclick=()=>sync(true);
 }
